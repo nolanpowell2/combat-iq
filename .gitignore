@@ -1,0 +1,18 @@
+# Python artifacts
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Virtual environment
+venv/
+env/
+
+# Media files (keep video inputs local so your repo stays small)
+*.mp4
+*.avi
+*.mov
+*.mkv
+
+# IDE files
+.vscode/
+.idea/
