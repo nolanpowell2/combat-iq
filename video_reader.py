@@ -1,4 +1,5 @@
 import cv2
+from pose_tracker import PoseTracker
 
 class VideoReader:
     def __init__(self, video_path):
@@ -10,7 +11,7 @@ class VideoReader:
         self.frame_count = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT))
         self.current_frame = 0
 
-    def show_video_loop(self):
+    def show_video_loop(self, pose_tracker):
         while True:
 
             ret, frame = self.cap.read()
@@ -19,13 +20,16 @@ class VideoReader:
                 break
 
             frame = cv2.resize(frame, (int(self.frame_width / 2), int(self.frame_height / 2)), interpolation=cv2.INTER_AREA)
-    
+
+            results = pose_tracker.pose.process(frame)
+            PoseTracker.draw_landmarks(frame, results)
+
             cv2.imshow('Video', frame)
 
             self.current_frame += 1
 
             # Wait time to match video FPS (ESC to exit)
-            if cv2.waitKey(int(1000 / self.fps)) & 0xFF == 27:
+            if cv2.waitKey(1) & 0xFF == 27:
                 break
 
         self.cap.release()
