@@ -1,5 +1,4 @@
 import cv2
-import time
 
 class VideoReader:
     def __init__(self, video_path):
@@ -13,7 +12,6 @@ class VideoReader:
 
     def show_video_loop(self):
         while True:
-            start_time = time.time()
 
             ret, frame = self.cap.read()
     
@@ -24,16 +22,10 @@ class VideoReader:
     
             cv2.imshow('Video', frame)
 
-            elapsed_time = time.time() - start_time
-
-            delay = int(max(1, ((1000 / self.fps) - (elapsed_time * 1000))))
-
-
             self.current_frame += 1
 
-    
             # Wait time to match video FPS (ESC to exit)
-            if cv2.waitKey(delay) & 0xFF == 27:
+            if cv2.waitKey(int(1000 / self.fps)) & 0xFF == 27:
                 break
 
         self.cap.release()
