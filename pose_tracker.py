@@ -1,17 +1,21 @@
-import mediapipe as mp
-mp_drawing = mp.solutions.drawing_utils
-mp_pose = mp.solutions.pose
+from ultralytics import YOLO
 
 # class to handle pose estimation
 class PoseTracker:
-    def __init__(self):
-        self.pose = mp_pose.Pose(min_detection_confidence=0.5, min_tracking_confidence=0.5)
+    def __init__(self, model):
+        self.model = YOLO(model)
+        results = None
+        keypoints = None
         # probably need to add a person list variable
 
     # class method that handles drawing the landmarks and connections
-    @classmethod
-    def draw_landmarks(cls, image, landmarks):
-        mp_drawing.draw_landmarks(image, landmarks.pose_landmarks, mp_pose.POSE_CONNECTIONS,
-                                mp_drawing.DrawingSpec(color=(245,117,66), thickness=2, circle_radius=2), 
-                                mp_drawing.DrawingSpec(color=(245,66,230), thickness=2, circle_radius=2) 
-                                )
+    def find_results(self, frame):
+        self.results = self.model.track(frame, max_det=2, conf=0.8, persist=True, verbose = False)
+        for r in self.results:
+            self.keypoints = r.keypoints
+
+    def draw_results(self):
+        return self.results[0].plot()
+
+    def get_keypoints(self):
+        return self.keypoints

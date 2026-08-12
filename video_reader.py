@@ -27,13 +27,13 @@ class VideoReader:
             frame = cv2.resize(frame, (int(self.frame_width / 2), int(self.frame_height / 2)), interpolation=cv2.INTER_AREA)
 
             # calls upon the pose variable of PoseTracker to get results and holds them here
-            results = pose_tracker.pose.process(frame)
+            pose_tracker.find_results(frame)
 
             # uses PoseTracker class method to draw the data from results to the frame
-            PoseTracker.draw_landmarks(frame, results)
+            annotated_frame = pose_tracker.draw_results()
 
             # shows the frame
-            cv2.imshow('Video', frame)
+            cv2.imshow('Video', annotated_frame)
 
             # increment the current frame
             self.current_frame += 1

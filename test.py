@@ -15,10 +15,10 @@ while True:
         break
 
     # make the frame smaller
-    frame = cv2.resize(frame, (640, 480), interpolation=cv2.INTER_AREA)
+    # frame = cv2.resize(frame, (640, 480), interpolation=cv2.INTER_AREA)
 
     # calls upon the pose variable of PoseTracker to get results and holds them here
-    results = model(frame, conf=0.5)
+    results = model(frame, conf=0.8)
 
     # uses PoseTracker class method to draw the data from results to the frame
     annotated_frame = results[0].plot()
