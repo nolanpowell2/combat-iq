@@ -30,14 +30,30 @@ class VideoProcessor:
 
         track_ids = results[0].boxes.id.int().numpy()
 
-        for box, track_id in zip(boxes, track_ids):
-            x1, y1, x2, y2 = map(int, box)
+        keypoints_data = results[0].keypoints.data.cpu().numpy()
+
+        for box, track_id, kpts in zip(boxes, track_ids, keypoints_data):
+            bx1, by1, bx2, by2 = map(int, box)
 
             if track_id not in self.tracked_persons:
 
-                person_crop = frame[y1:y2, x1:x2]
+                left_wrist_xy = kpts[9][:2]
+                left_wrist_conf = kpts[9][2]
 
-                detected_color = Person.detect_wristband_color(person_crop)
+                right_wrist_xy = kpts[10][:2]
+                right_wrist_conf = kpts[10][2]
+
+                if left_wrist_conf >= right_wrist_conf:
+                    wx, wy = int(left_wrist_xy[0]), int(left_wrist_xy[1])
+                else:
+                    wx, wy = int(right_wrist_xy[0]), int(right_wrist_xy[1])
+
+                x1, x2 = max(0, wx - 10), wx + 10
+                y1, y2 = max(0, wy - 10), wy + 10
+
+                wrist_crop = frame[y1:y2, x1:x2]
+
+                detected_color = Person.detect_wristband_color(wrist_crop)
 
                 if detected_color is not None:
                     self.tracked_persons[track_id] = Person(track_id, detected_color)
@@ -82,37 +98,4 @@ class VideoProcessor:
                 break
 
         cap.release()
-        cv2.destroyAllWindows()
-
-    def show_video_loop(self, pose_tracker):
-        # loops through each frame
-        while True:
-
-            # holds the current frame
-            ret, frame = self.cap.read()
-
-            if not ret:
-                break
-
-            # make the frame smaller
-            frame = cv2.resize(frame, (int(self.frame_width / 2), int(self.frame_height / 2)), interpolation=cv2.INTER_AREA)
-
-            # calls upon the pose variable of PoseTracker to get results and holds them here
-            pose_tracker.find_results(frame)
-
-            # uses PoseTracker class method to draw the data from results to the frame
-            annotated_frame = pose_tracker.draw_results()
-
-            # shows the frame
-            cv2.imshow('Video', annotated_frame)
-
-            # increment the current frame
-            self.current_frame += 1
-
-            # Wait time to match video FPS (ESC to exit)
-            if cv2.waitKey(1) & 0xFF == 27:
-                break
-
-        # end video
-        self.cap.release()
         cv2.destroyAllWindows()
