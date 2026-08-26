@@ -12,17 +12,14 @@ class VideoProcessor:
 
         self.tracked_persons: dict[int, Person] = {}
 
-        #self.cap = cv2.VideoCapture(self.video_path)
-        #self.fps = self.cap.get(cv2.CAP_PROP_FPS)
-        #self.frame_width = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-        #self.frame_height = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-        #self.frame_count = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT))
-        #self.current_frame = 0
+        self.persons_visualized = 0
+
 
     def process_frame(self, frame):
 
         results = self.model.track(frame, persist=True, classes=[0], verbose=False)
 
+        # return unmodified frame when no persons are detected
         if results[0].boxes is None or results[0].boxes.id is None:
             return frame
 
@@ -35,7 +32,7 @@ class VideoProcessor:
         for box, track_id, kpts in zip(boxes, track_ids, keypoints_data):
             bx1, by1, bx2, by2 = map(int, box)
 
-            if track_id not in self.tracked_persons:
+            if (track_id not in self.tracked_persons and (self.persons_visualized < 2)):
 
                 left_wrist_xy = kpts[9][:2]
                 left_wrist_conf = kpts[9][2]
@@ -48,33 +45,37 @@ class VideoProcessor:
                 else:
                     wx, wy = int(right_wrist_xy[0]), int(right_wrist_xy[1])
 
-                x1, x2 = max(0, wx - 10), wx + 10
-                y1, y2 = max(0, wy - 10), wy + 10
+                wx1, wx2 = max(0, wx - 20), wx + 20
+                wy1, wy2 = max(0, wy - 20), wy + 20
 
-                wrist_crop = frame[y1:y2, x1:x2]
+                wrist_crop = frame[wy1:wy2, wx1:wx2]
 
                 detected_color = Person.detect_wristband_color(wrist_crop)
 
                 if detected_color is not None:
                     self.tracked_persons[track_id] = Person(track_id, detected_color)
 
+                    self.persons_visualized += 1
+
             if track_id in self.tracked_persons:
                 person = self.tracked_persons[track_id]
 
                 box_color = (0, 0, 255) if person.color_label == "Red" else (255, 0, 0)
 
-                cv2.rectangle(frame, (x1, y1), (x2, y2), box_color, 2)
+                cv2.rectangle(frame, (bx1, by1), (bx2, by2), box_color, 2)
 
                 label_text = f"{person.identity} (Tracker ID:{track_id})"
                 cv2.putText(
                     frame,
                     label_text,
-                    (x1, max(y1 - 10, 20)),
+                    (bx1, max(by1 - 10, 20)),
                     cv2.FONT_HERSHEY_COMPLEX,
                     0.6,
                     box_color,
                     2
                 )
+
+        print(self.persons_visualized)
                 
         return frame
 
@@ -92,7 +93,9 @@ class VideoProcessor:
 
             processed_frame = self.process_frame(frame)
 
-            cv2.imshow("Video", processed_frame)
+            final_frame = cv2.resize(processed_frame, (int((cap.get(cv2.CAP_PROP_FRAME_WIDTH)) / 2), int((cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) / 2)))
+
+            cv2.imshow("Video", final_frame)
 
             if cv2.waitKey(1) & 0xFF == ord('q'):
                 break
