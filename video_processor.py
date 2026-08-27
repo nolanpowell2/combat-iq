@@ -12,7 +12,9 @@ class VideoProcessor:
 
         self.tracked_persons: dict[int, Person] = {}
 
-        self.persons_visualized = 0
+        self.persons_visualized = []
+
+        self.num_persons_visualized = 0
 
 
     def process_frame(self, frame):
@@ -32,8 +34,14 @@ class VideoProcessor:
         for box, track_id, kpts in zip(boxes, track_ids, keypoints_data):
             bx1, by1, bx2, by2 = map(int, box)
 
-            if (track_id not in self.tracked_persons and (self.persons_visualized < 2)):
+            if (track_id not in self.tracked_persons and (self.num_persons_visualized < 2)):
 
+                '''if len(self.persons_visualized) != 0:
+                    if self.persons_visualized[0].color_label == "Blue":
+                        self.tracked_persons[track_id] = Person(track_id, "Red")
+                    elif self.persons_visualized[0].color_label == "Red":
+                        self.tracked_persons[track_id] = Person(track_id, "Blue")'''
+                
                 left_wrist_xy = kpts[9][:2]
                 left_wrist_conf = kpts[9][2]
 
@@ -52,10 +60,16 @@ class VideoProcessor:
 
                 detected_color = Person.detect_wristband_color(wrist_crop)
 
-                if detected_color is not None:
+                if len(self.persons_visualized) != 0 and detected_color is not None:
+                    if  detected_color != self.persons_visualized[0].color_label:
+                        self.tracked_persons[track_id] = Person(track_id, detected_color)
+                    elif detected_color == "Blue":
+                        self.tracked_persons[track_id] = Person(track_id, "Red")
+                    elif detected_color == "Red":
+                        self.tracked_persons[track_id] = Person(track_id, "Blue")
+                elif detected_color is not None:
                     self.tracked_persons[track_id] = Person(track_id, detected_color)
 
-                    self.persons_visualized += 1
 
             if track_id in self.tracked_persons:
                 person = self.tracked_persons[track_id]
@@ -75,7 +89,12 @@ class VideoProcessor:
                     2
                 )
 
-        print(self.persons_visualized)
+                self.persons_visualized.append(self.tracked_persons[track_id])
+                self.num_persons_visualized += 1
+
+
+        print(f"persons vizualized{self.num_persons_visualized}")
+        print(f"tracked_persons{self.tracked_persons}")
                 
         return frame
 
@@ -96,6 +115,9 @@ class VideoProcessor:
             final_frame = cv2.resize(processed_frame, (int((cap.get(cv2.CAP_PROP_FRAME_WIDTH)) / 2), int((cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) / 2)))
 
             cv2.imshow("Video", final_frame)
+
+            self.num_persons_visualized = 0
+            self.persons_visualized.clear()
 
             if cv2.waitKey(1) & 0xFF == ord('q'):
                 break
