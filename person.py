@@ -34,7 +34,7 @@ class Person:
         blue_pixels = cv2.countNonZero(blue_mask)
         red_pixels = cv2.countNonZero(red_mask)
 
-        pixel_threshold = 2
+        pixel_threshold = 5
 
         if red_pixels > blue_pixels and red_pixels > pixel_threshold:
             return "Red"

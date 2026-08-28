@@ -17,6 +17,7 @@ class VideoProcessor:
         self.num_persons_visualized = 0
 
 
+
     def process_frame(self, frame):
 
         results = self.model.track(frame, persist=True, classes=[0], verbose=False)
@@ -34,27 +35,22 @@ class VideoProcessor:
         for box, track_id, kpts in zip(boxes, track_ids, keypoints_data):
             bx1, by1, bx2, by2 = map(int, box)
 
+            left_wrist_xy = kpts[9][:2]
+            left_wrist_conf = kpts[9][2]
+
+            right_wrist_xy = kpts[10][:2]
+            right_wrist_conf = kpts[10][2]
+
+            if left_wrist_conf >= right_wrist_conf:
+                wx, wy = int(left_wrist_xy[0]), int(left_wrist_xy[1])
+            else:
+                wx, wy = int(right_wrist_xy[0]), int(right_wrist_xy[1])
+
+            wx1, wx2 = max(0, wx - 20), wx + 20
+            wy1, wy2 = max(0, wy - 20), wy + 20
+
+
             if (track_id not in self.tracked_persons and (self.num_persons_visualized < 2)):
-
-                '''if len(self.persons_visualized) != 0:
-                    if self.persons_visualized[0].color_label == "Blue":
-                        self.tracked_persons[track_id] = Person(track_id, "Red")
-                    elif self.persons_visualized[0].color_label == "Red":
-                        self.tracked_persons[track_id] = Person(track_id, "Blue")'''
-                
-                left_wrist_xy = kpts[9][:2]
-                left_wrist_conf = kpts[9][2]
-
-                right_wrist_xy = kpts[10][:2]
-                right_wrist_conf = kpts[10][2]
-
-                if left_wrist_conf >= right_wrist_conf:
-                    wx, wy = int(left_wrist_xy[0]), int(left_wrist_xy[1])
-                else:
-                    wx, wy = int(right_wrist_xy[0]), int(right_wrist_xy[1])
-
-                wx1, wx2 = max(0, wx - 20), wx + 20
-                wy1, wy2 = max(0, wy - 20), wy + 20
 
                 wrist_crop = frame[wy1:wy2, wx1:wx2]
 
@@ -89,12 +85,23 @@ class VideoProcessor:
                     2
                 )
 
+                cv2.rectangle(frame, (wx1, wy1), (wx2, wy2), box_color, 2)
+
+
+                #fix
+                for person_keypoints in keypoints_data:
+
+                    for kpt in person_keypoints:
+                        x, y = int(kpt[0]), int(kpt[1])
+                        print(f"(x = {x}, y = {y})")
+                        cv2.circle(frame, (x, y), 3, box_color, -1)
+
                 self.persons_visualized.append(self.tracked_persons[track_id])
                 self.num_persons_visualized += 1
 
 
-        print(f"persons vizualized{self.num_persons_visualized}")
-        print(f"tracked_persons{self.tracked_persons}")
+        #print(f"persons vizualized{self.num_persons_visualized}")
+        #print(f"tracked_persons{self.tracked_persons}")
                 
         return frame
 
@@ -103,6 +110,11 @@ class VideoProcessor:
 
         if not cap.isOpened():
             return
+
+        """
+        I need to add something that checks if the opposite color is in the wrist crop for several consecutive, it automatically switches the colors
+        """
+        frame_counter = 0
 
         while cap.isOpened():
             ret, frame = cap.read()
@@ -114,7 +126,7 @@ class VideoProcessor:
 
             final_frame = cv2.resize(processed_frame, (int((cap.get(cv2.CAP_PROP_FRAME_WIDTH)) / 2), int((cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) / 2)))
 
-            cv2.imshow("Video", final_frame)
+            cv2.imshow("Video", final_frame) 
 
             self.num_persons_visualized = 0
             self.persons_visualized.clear()
