@@ -89,12 +89,12 @@ class VideoProcessor:
 
 
                 #fix
-                for person_keypoints in keypoints_data:
-
-                    for kpt in person_keypoints:
-                        x, y = int(kpt[0]), int(kpt[1])
-                        print(f"(x = {x}, y = {y})")
-                        cv2.circle(frame, (x, y), 3, box_color, -1)
+                for person_idx, person_keypoints in enumerate(keypoints_data):
+                    if track_ids[person_idx] in self.tracked_persons:
+                        for kpt in person_keypoints:
+                            x, y = int(kpt[0]), int(kpt[1])
+                            print(f"(x = {x}, y = {y})")
+                            cv2.circle(frame, (x, y), 3, box_color, -1)
 
                 self.persons_visualized.append(self.tracked_persons[track_id])
                 self.num_persons_visualized += 1
