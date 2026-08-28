@@ -68,6 +68,11 @@ class VideoProcessor:
 
 
             if track_id in self.tracked_persons:
+
+                self.persons_visualized.append(self.tracked_persons[track_id])
+                self.num_persons_visualized += 1
+
+
                 person = self.tracked_persons[track_id]
 
                 box_color = (0, 0, 255) if person.color_label == "Red" else (255, 0, 0)
@@ -87,17 +92,14 @@ class VideoProcessor:
 
                 cv2.rectangle(frame, (wx1, wy1), (wx2, wy2), box_color, 2)
 
-
-                #fix
                 for person_idx, person_keypoints in enumerate(keypoints_data):
                     if track_ids[person_idx] in self.tracked_persons:
                         for kpt in person_keypoints:
                             x, y = int(kpt[0]), int(kpt[1])
                             print(f"(x = {x}, y = {y})")
-                            cv2.circle(frame, (x, y), 3, box_color, -1)
-
-                self.persons_visualized.append(self.tracked_persons[track_id])
-                self.num_persons_visualized += 1
+                            cv2.circle(frame, (x, y), 3, (0, 0, 255) if self.tracked_persons[track_ids[person_idx]].color_label == "Red" else (255, 0, 0), -1)
+        
+                
 
 
         #print(f"persons vizualized{self.num_persons_visualized}")
