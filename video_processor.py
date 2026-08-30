@@ -137,7 +137,7 @@ class VideoProcessor:
 
             processed_frame = self.process_frame(frame)
 
-            processed_frame = cv2.resize(processed_frame, (int((cap.get(cv2.CAP_PROP_FRAME_WIDTH)) / 2), int((cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) / 2)))
+            #processed_frame = cv2.resize(processed_frame, (int((cap.get(cv2.CAP_PROP_FRAME_WIDTH)) / 2), int((cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) / 2)))
 
             cv2.imshow("Video", processed_frame)
 
@@ -145,8 +145,10 @@ class VideoProcessor:
             
 
             if (self.frame_count - 1) in Person.blue_past_keypoints and (self.frame_count - 1) in Person.red_past_keypoints:
-                Person.check_strike(self.frame_count)
-
+                if Person.wait_frames == 0 and Person.check_strike(self.frame_count):
+                    Person.wait_frames = 8
+                else:
+                    Person.wait_frames = max(0, Person.wait_frames - 1)
 
             self.frame_count +=1
 

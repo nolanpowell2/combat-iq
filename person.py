@@ -11,6 +11,7 @@ class Person:
     red_past_keypoints = {}
 
     strike_count = 0
+    wait_frames = 0
 
     def __init__(self, track_id, color_label):
         self.track_id = track_id
@@ -66,8 +67,11 @@ class Person:
                 if (dist > 100):
                     is_strike = True
 
-            if is_strike:
-                Person.strike_count += 1
-                print(f"STRIKE!: {Person.strike_count}")
+        if is_strike:
+            Person.strike_count += 1
+            print(f"STRIKE!: {Person.strike_count}")
+            return True
+
+        return False
 
     
