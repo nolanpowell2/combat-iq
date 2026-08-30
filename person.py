@@ -3,10 +3,17 @@ import numpy as np
 
 # class intended to hold coordinates of each persons landmarks and connections
 class Person:
+    blue_keypoints = {}
+    red_keypoints = {}
+
+    blue_past_keypoints = {}
+    red_past_keypoints = {}
+
     def __init__(self, track_id, color_label):
         self.track_id = track_id
         self.color_label = color_label
         self.identity = f"Fighter_{color_label}"
+        
 
     @staticmethod
     def detect_wristband_color(crop):

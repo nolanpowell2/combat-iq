@@ -16,6 +16,8 @@ class VideoProcessor:
 
         self.num_persons_visualized = 0
 
+        self.frame_count = 1
+
 
 
     def process_frame(self, frame):
@@ -94,16 +96,22 @@ class VideoProcessor:
 
                 for person_idx, person_keypoints in enumerate(keypoints_data):
                     if track_ids[person_idx] in self.tracked_persons:
-                        for kpt in person_keypoints:
+                        for kpt_index, kpt in enumerate(person_keypoints):
                             x, y = int(kpt[0]), int(kpt[1])
-                            print(f"(x = {x}, y = {y})")
+                            #print(f"(x = {x}, y = {y})")
                             cv2.circle(frame, (x, y), 3, (0, 0, 255) if self.tracked_persons[track_ids[person_idx]].color_label == "Red" else (255, 0, 0), -1)
-        
-                
+                            if self.tracked_persons[track_ids[person_idx]].color_label == "Red":
+                                Person.red_keypoints[kpt_index] = kpt
+                            elif self.tracked_persons[track_ids[person_idx]].color_label == "Blue":
+                                Person.blue_keypoints[kpt_index] = kpt
+
+        print(Person.red_keypoints)
+        print(Person.blue_keypoints)
 
 
-        #print(f"persons vizualized{self.num_persons_visualized}")
-        #print(f"tracked_persons{self.tracked_persons}")
+
+        #print(f"persons vizualized: {self.num_persons_visualized}")
+        #print(f"tracked_persons: {self.tracked_persons}")
                 
         return frame
 
@@ -129,6 +137,8 @@ class VideoProcessor:
             final_frame = cv2.resize(processed_frame, (int((cap.get(cv2.CAP_PROP_FRAME_WIDTH)) / 2), int((cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) / 2)))
 
             cv2.imshow("Video", final_frame) 
+
+            self.frame_count +=1
 
             self.num_persons_visualized = 0
             self.persons_visualized.clear()
