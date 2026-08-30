@@ -94,19 +94,22 @@ class VideoProcessor:
 
                 cv2.rectangle(frame, (wx1, wy1), (wx2, wy2), box_color, 2)
 
-                for person_idx, person_keypoints in enumerate(keypoints_data):
-                    if track_ids[person_idx] in self.tracked_persons:
-                        for kpt_index, kpt in enumerate(person_keypoints):
-                            x, y = int(kpt[0]), int(kpt[1])
-                            #print(f"(x = {x}, y = {y})")
-                            cv2.circle(frame, (x, y), 3, (0, 0, 255) if self.tracked_persons[track_ids[person_idx]].color_label == "Red" else (255, 0, 0), -1)
-                            if self.tracked_persons[track_ids[person_idx]].color_label == "Red":
-                                Person.red_keypoints[kpt_index] = kpt
-                            elif self.tracked_persons[track_ids[person_idx]].color_label == "Blue":
-                                Person.blue_keypoints[kpt_index] = kpt
+        for person_idx, person_keypoints in enumerate(keypoints_data):
+            if track_ids[person_idx] in self.tracked_persons:
+                for kpt_index, kpt in enumerate(person_keypoints):
+                    x, y = int(kpt[0]), int(kpt[1])
+                    #print(f"(x = {x}, y = {y})")
+                    cv2.circle(frame, (x, y), 3, (0, 0, 255) if self.tracked_persons[track_ids[person_idx]].color_label == "Red" else (255, 0, 0), -1)
+                    if self.tracked_persons[track_ids[person_idx]].color_label == "Red":
+                        Person.red_keypoints[kpt_index] = kpt
+                    elif self.tracked_persons[track_ids[person_idx]].color_label == "Blue":
+                        Person.blue_keypoints[kpt_index] = kpt
 
-        print(Person.red_keypoints)
-        print(Person.blue_keypoints)
+        Person.red_past_keypoints[self.frame_count] = dict(Person.red_keypoints)
+        Person.blue_past_keypoints[self.frame_count] = dict(Person.blue_keypoints)
+
+        #print(Person.red_keypoints)
+        #print(Person.blue_keypoints)
 
 
 
@@ -134,9 +137,16 @@ class VideoProcessor:
 
             processed_frame = self.process_frame(frame)
 
-            final_frame = cv2.resize(processed_frame, (int((cap.get(cv2.CAP_PROP_FRAME_WIDTH)) / 2), int((cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) / 2)))
+            processed_frame = cv2.resize(processed_frame, (int((cap.get(cv2.CAP_PROP_FRAME_WIDTH)) / 2), int((cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) / 2)))
 
-            cv2.imshow("Video", final_frame) 
+            cv2.imshow("Video", processed_frame)
+
+
+            
+
+            if (self.frame_count - 1) in Person.blue_past_keypoints and (self.frame_count - 1) in Person.red_past_keypoints:
+                Person.check_strike(self.frame_count)
+
 
             self.frame_count +=1
 

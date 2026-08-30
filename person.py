@@ -1,5 +1,6 @@
 import cv2
 import numpy as np
+import math
 
 # class intended to hold coordinates of each persons landmarks and connections
 class Person:
@@ -8,6 +9,8 @@ class Person:
 
     blue_past_keypoints = {}
     red_past_keypoints = {}
+
+    strike_count = 0
 
     def __init__(self, track_id, color_label):
         self.track_id = track_id
@@ -49,3 +52,22 @@ class Person:
             return "Blue"
 
         return None
+
+    @staticmethod
+    def check_strike(current_frame):
+        is_strike = False
+        for index, kpt in Person.blue_keypoints.items():
+            #print(f"{index}: {kpt}")
+            #print(Person.blue_past_keypoints[current_frame - 1]
+
+
+            if Person.blue_past_keypoints[current_frame - 1]:
+                dist = math.sqrt((abs(kpt[0] - Person.blue_past_keypoints[current_frame - 1][index][0]) ** 2) + (abs(kpt[1] - Person.blue_past_keypoints[current_frame - 1][index][1]) ** 2))
+                if (dist > 100):
+                    is_strike = True
+
+            if is_strike:
+                Person.strike_count += 1
+                print(f"STRIKE!: {Person.strike_count}")
+
+    
